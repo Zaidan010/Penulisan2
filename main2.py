@@ -2,6 +2,7 @@ import streamlit as st
 import cv2
 import numpy as np
 import tempfile
+from time import time
 from collections import defaultdict
 from ultralytics import YOLO
 from speed1 import SpeedEstimator
