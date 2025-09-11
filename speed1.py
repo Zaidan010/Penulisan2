@@ -67,7 +67,7 @@ class SpeedEstimator:
                 self.trkd_ids.append(t_id)
                 time_difference = time() - self.trk_pt[t_id]
                 if time_difference > 0:
-                    self.spd[t_id] = np.abs(track[-1][1] - self.trk_pp[t_id][1]) / time_difference
+                    self.spd[t_id] = (np.abs(track[-1][1] - self.trk_pp[t_id][1]) / time_difference) * 2
 
             self.trk_pt[t_id] = time()
             self.trk_pp[t_id] = track[-1]
