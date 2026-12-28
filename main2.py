@@ -5,7 +5,7 @@ from time import time
 import tempfile
 from collections import defaultdict
 from ultralytics import YOLO
-from speed5 import SpeedEstimator
+from speed1 import SpeedEstimator
 
 # Konfigurasi tampilan Streamlit
 st.set_page_config(page_title="YOLOv8 Speed & Counting", layout="wide")
