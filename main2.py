@@ -1,11 +1,11 @@
 import streamlit as st
 import cv2
 import numpy as np
-import tempfile
 from time import time
+import tempfile
 from collections import defaultdict
 from ultralytics import YOLO
-from speed1 import SpeedEstimator
+from speed5 import SpeedEstimator
 
 # Konfigurasi tampilan Streamlit
 st.set_page_config(page_title="YOLOv8 Speed & Counting", layout="wide")
@@ -32,7 +32,7 @@ if video_file:
 
     # Load YOLOv8 dan estimator
     model = YOLO("yolov8n.pt")  
-    line_pts = [(0, 210), (1019, 210)]
+    line_pts = [(0, 160), (1019, 160)]
     names = model.names
     speed_obj = SpeedEstimator(reg_pts=line_pts, names=names)
 
@@ -73,7 +73,7 @@ if video_file:
         x1, y1, x2, y2 = box
         return int((x1 + x2) / 2), int((y1 + y2) / 2)
 
-    SPEED_LIMIT = 80
+    SPEED_LIMIT = 60
 
     while cap.isOpened():
         if st.session_state.paused and not st.session_state.step:
@@ -84,9 +84,7 @@ if video_file:
         st.session_state.step = False
         cap.set(cv2.CAP_PROP_POS_FRAMES, st.session_state.frame_pos)
         ret, frame = cap.read()
-
-        # 🚩 Keluar jika frame habis
-        if not ret or st.session_state.frame_pos >= total_frames:
+        if not ret:
             break
 
         st.session_state.frame_pos += 1
@@ -102,9 +100,10 @@ if video_file:
         clss = results[0].boxes.cls.cpu().numpy()
         ids = results[0].boxes.id.int().cpu().numpy()
         frame = speed_obj.estimate_speed(frame, results)
-
+        
         if "last_violation_id" not in st.session_state:
             st.session_state.last_violation_id = None
+
 
         for box, obj_id, cls_id in zip(boxes, ids, clss):
             cx, cy = get_centroid(box)
@@ -162,18 +161,19 @@ if video_file:
         st.session_state.last_frame = frame
         stframe.image(frame, channels="BGR", use_container_width=True)
 
-        # Tampilkan pelanggaran terbaru
+        # Tampilkan pelanggaran terbaru saat video berjalan
+        # Tampilkan pelanggaran terbaru hanya jika ID baru
         if violations:
             last = violations[-1]
             if st.session_state.last_violation_id != last['id']:
                 st.session_state.last_violation_id = last['id']
                 st.markdown("### ⚠️ Pelanggaran Kecepatan Terdeteksi")
                 st.warning(f"🚨 ID: {last['id']}, Class: {last['class']}, Speed: {last['speed']} km/h, "
-                           f"Direction: {last['direction']}, Time: {last['time']} detik")
+                    f"Direction: {last['direction']}, Time: {last['time']} detik")
+
 
     cap.release()
 
-    # 🚩 Setelah loop selesai → tampilkan hasil akhir
     st.success("✅ Video processing complete.")
     st.markdown("### 🧾 Hasil Akhir")
     st.info(f"⬆️ **Total Kendaraan Naik:** {count_up}  \n⬇️ **Total Kendaraan Turun:** {count_down}")
